@@ -75,7 +75,7 @@ internal static class DocxFieldResultMerger
         return preparedPath;
     }
 
-    internal static void Merge(string sourcePath, string refreshedPath, string outputPath, int? actualPageCount = null)
+    internal static void Merge(string sourcePath, string refreshedPath, string outputPath, int? actualPageCount = null, IReadOnlyDictionary<string, int>? indexPages = null)
     {
         var source = LoadDocument(sourcePath);
         var refreshed = LoadDocument(refreshedPath);
@@ -95,12 +95,35 @@ internal static class DocxFieldResultMerger
         CopyTocBookmarks(source, refreshed, sourceRegions, refreshedRegions);
         ReplaceIndexRegions(source, refreshed, sourceRegions, refreshedRegions, bodyFontPolicy);
 
+        // Some Word templates store their index as separate bookmark hyperlinks
+        // with a literal page after the leader tab, outside a TOC field.
+        if (sourceRegions.Count == 0 && indexPages is not null)
+            RefreshLinkedIndexPages(source, indexPages);
+
         var updatedParts = new Dictionary<string, XDocument>(StringComparer.OrdinalIgnoreCase)
         {
             [DocumentPart] = source,
         };
         MergeHeaderFooterFieldsAndSettings(sourcePath, refreshedPath, actualPageCount, updatedParts);
         WriteParts(sourcePath, updatedParts, outputPath);
+    }
+
+    private static void RefreshLinkedIndexPages(XDocument source, IReadOnlyDictionary<string, int> pages)
+    {
+        foreach (var paragraph in source.Descendants(W + "p"))
+        {
+            var codes = paragraph.Descendants(W + "instrText").ToArray();
+            if (codes.Length != 1) continue;
+            var link = Regex.Match(codes[0].Value.Trim(), """^HYPERLINK\s+\\l\s+"(_Toc[^"]+)"$""", RegexOptions.IgnoreCase);
+            if (!link.Success) continue;
+            var content = paragraph.Descendants().Where(e => e.Name == W + "t" ||
+                (e.Name == W + "tab" && e.Parent?.Name == W + "r")).ToArray();
+            if (content.Length < 3 || content[^2].Name != W + "tab" ||
+                content[^1].Name != W + "t" || !Regex.IsMatch(content[^1].Value, @"^[0-9]+$")) continue;
+            if (!pages.TryGetValue(link.Groups[1].Value, out var page))
+                throw new InvalidOperationException("WPS could not resolve the page of a linked index entry.");
+            content[^1].Value = page.ToString(CultureInfo.InvariantCulture);
+        }
     }
 
     private static void WriteDocumentPart(string sourcePath, XDocument document, string outputPath)

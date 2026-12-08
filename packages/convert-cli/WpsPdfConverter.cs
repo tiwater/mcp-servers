@@ -82,7 +82,10 @@ public static class WpsPdfConverter
             RunWithTransientStartupRetry(
                 () => actualPageCount = RunFieldRefreshHelper(xvfb, dbusRunSession, python, helperPath, input, refreshedPath, tempRoot),
                 () => { if (File.Exists(refreshedPath)) File.Delete(refreshedPath); });
-            DocxFieldResultMerger.Merge(input, refreshedPath, output, actualPageCount);
+            var bookmarkFile = Path.Combine(tempRoot, "index-pages.json");
+            var indexPages = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, int>>(File.ReadAllText(bookmarkFile))
+                ?? throw new InvalidOperationException("Missing WPS bookmark pagination.");
+            DocxFieldResultMerger.Merge(input, refreshedPath, output, actualPageCount, indexPages);
         }
         finally
         {
@@ -399,6 +402,22 @@ try:
         except Exception:
             page_count = None
 
+        import json
+        index_pages = {}
+        bookmarks = require("Document.Bookmarks", document.get_Bookmarks())
+        bookmarks.ShowHidden = True
+        for index in range(1, require("Bookmarks.Count", bookmarks.get_Count()) + 1):
+            bookmark = require("Bookmarks.Item", bookmarks.Item(index))
+            name = require("Bookmark.Name", bookmark.get_Name())
+            if not name.lower().startswith("_toc"):
+                continue
+            target = require("Bookmark.Range", bookmark.get_Range())
+            require("Range.Collapse", target.Collapse(wpsapi.wdCollapseStart))
+            page = require("Range.Information", target.get_Information(wpsapi.wdActiveEndAdjustedPageNumber))
+            if page > 0:
+                index_pages[name] = page
+        with open(os.path.join(os.path.dirname(completion_marker), "index-pages.json"), "w", encoding="utf-8") as pages_file:
+            json.dump(index_pages, pages_file)
         trace("document-save")
         require("Document.Save", document.Save())
         with open(completion_marker, "x", encoding="utf-8") as marker:
