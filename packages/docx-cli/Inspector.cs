@@ -175,20 +175,21 @@ public static class Inspector
                 var keepLinesProperty = paragraph.ParagraphProperties?.GetFirstChild<KeepLines>();
                 var keepNext = keepNextProperty is not null && (keepNextProperty.Val?.Value ?? true);
                 var keepLines = keepLinesProperty is not null && (keepLinesProperty.Val?.Value ?? true);
+                var hasSectionBreak = paragraph.ParagraphProperties?.GetFirstChild<SectionProperties>() is not null;
                 var drawingCount = paragraph.Descendants<Drawing>().Count();
                 if (drawingCount > 0)
                     nodes.Add(new
                     {
                         type = "paragraph", paragraphIndex = bodyParagraphIndex,
                         address = ParagraphAddress(mainPart, paragraph), style, numberingId,
-                        numberingLevel, outlineLevel, keepNext, keepLines, drawingCount, text,
+                        numberingLevel, outlineLevel, keepNext, keepLines, hasSectionBreak, drawingCount, text,
                     });
                 else
                     nodes.Add(new
                     {
                         type = "paragraph", paragraphIndex = bodyParagraphIndex,
                         address = ParagraphAddress(mainPart, paragraph), style, numberingId,
-                        numberingLevel, outlineLevel, keepNext, keepLines, text,
+                        numberingLevel, outlineLevel, keepNext, keepLines, hasSectionBreak, text,
                     });
                 bodyParagraphIndex += 1;
             }
