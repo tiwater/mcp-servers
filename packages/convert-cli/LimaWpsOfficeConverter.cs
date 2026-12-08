@@ -58,7 +58,20 @@ internal static class LimaWpsPdfConverter
                 RunDocumentFieldRefresh(limactl, instance, stagedInput, stagedOutput);
             }
             ValidateDocx(stagedOutput);
-            DocxFieldResultMerger.Merge(input, stagedOutput, output);
+            // The guest already merged the WPS field results into the source
+            // package. Re-merging here discards refreshed standalone links.
+            var destination = Path.GetFullPath(output);
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            var temporary = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.Copy(stagedOutput, temporary);
+                File.Move(temporary, destination, overwrite: true);
+            }
+            finally
+            {
+                File.Delete(temporary);
+            }
         }
         finally
         {
