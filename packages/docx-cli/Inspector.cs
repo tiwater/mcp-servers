@@ -159,10 +159,12 @@ public static class Inspector
             headerIndex += 1;
         }
 
+        var bodyBlockIndex = -1;
         var bodyParagraphIndex = 0;
         var tableIndex = 0;
         foreach (var element in body.ChildElements)
         {
+            if (element is not BookmarkStart and not BookmarkEnd) bodyBlockIndex++;
             if (element is Paragraph paragraph)
             {
                 var text = GetParagraphText(paragraph).Trim();
@@ -176,20 +178,25 @@ public static class Inspector
                 var keepNext = keepNextProperty is not null && (keepNextProperty.Val?.Value ?? true);
                 var keepLines = keepLinesProperty is not null && (keepLinesProperty.Val?.Value ?? true);
                 var hasSectionBreak = paragraph.ParagraphProperties?.GetFirstChild<SectionProperties>() is not null;
+                var properties = paragraph.ParagraphProperties;
+                var isLayoutSpacer = paragraph.ChildElements.All(child => child is ParagraphProperties)
+                    && (properties is null || (properties.ChildElements.All(child => child.LocalName is
+                        "pStyle" or "numPr" or "adjustRightInd" or "snapToGrid" or "spacing" or "ind" or "rPr")
+                        && (properties.NumberingProperties is null || properties.NumberingProperties.NumberingId?.Val?.Value == 0)));
                 var drawingCount = paragraph.Descendants<Drawing>().Count();
                 if (drawingCount > 0)
                     nodes.Add(new
                     {
                         type = "paragraph", paragraphIndex = bodyParagraphIndex,
                         address = ParagraphAddress(mainPart, paragraph), style, numberingId,
-                        numberingLevel, outlineLevel, keepNext, keepLines, hasSectionBreak, drawingCount, text,
+                        numberingLevel, outlineLevel, keepNext, keepLines, hasSectionBreak, bodyBlockIndex, isLayoutSpacer, drawingCount, text,
                     });
                 else
                     nodes.Add(new
                     {
                         type = "paragraph", paragraphIndex = bodyParagraphIndex,
                         address = ParagraphAddress(mainPart, paragraph), style, numberingId,
-                        numberingLevel, outlineLevel, keepNext, keepLines, hasSectionBreak, text,
+                        numberingLevel, outlineLevel, keepNext, keepLines, hasSectionBreak, bodyBlockIndex, isLayoutSpacer, text,
                     });
                 bodyParagraphIndex += 1;
             }
