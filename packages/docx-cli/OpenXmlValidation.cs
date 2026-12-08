@@ -105,7 +105,7 @@ public static class OpenXmlValidation
     {
         if (error.Id != "Sch_UnexpectedElementContentExpectingComplex"
             || error.Description != UnexpectedUiPriorityDescription
-            || error.Part?.Uri.OriginalString != "/word/styles.xml"
+            || error.Part is not StyleDefinitionsPart
             || error.Node is not Style style
             || error.RelatedNode is not UIPriority uiPriority
             || style.Parent is not Styles styles
@@ -136,7 +136,7 @@ public static class OpenXmlValidation
     private static bool IsStyleTableLayoutCompatibilityWarning(ValidationErrorInfo error)
     {
         if (error.Id != "Sch_InvalidElementContentExpectingComplex"
-            || error.Part?.Uri.OriginalString != "/word/styles.xml"
+            || error.Part is not StyleDefinitionsPart
             || error.RelatedNode is not OpenXmlUnknownElement tableLayout
             || tableLayout.LocalName != "tblLayout"
             || tableLayout.NamespaceUri != WordprocessingNamespace
