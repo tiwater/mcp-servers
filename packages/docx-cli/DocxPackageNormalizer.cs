@@ -33,6 +33,11 @@ public static class DocxPackageNormalizer
 
     private static readonly IReadOnlyDictionary<XName, int> RunPropertyOrder = new Dictionary<XName, int>
     {
+        // CT_ParaRPr puts tracked paragraph-mark revisions before run formatting.
+        [W + "ins"] = -4,
+        [W + "del"] = -3,
+        [W + "moveFrom"] = -2,
+        [W + "moveTo"] = -1,
         [W + "rStyle"] = 0,
         [W + "rFonts"] = 1,
         [W + "b"] = 2,

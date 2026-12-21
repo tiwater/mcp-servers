@@ -9,6 +9,35 @@ namespace Dockit.Docx.Tests;
 
 public class DocumentIntegrityTests
 {
+    [Theory]
+    [InlineData("ins")]
+    [InlineData("del")]
+    [InlineData("moveFrom")]
+    [InlineData("moveTo")]
+    public void NormalizePreservesParagraphRevisionBeforeFormatting(string revision)
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        try
+        {
+            var path = Path.Combine(dir.FullName, "source.docx");
+            var output = Path.Combine(dir.FullName, "output.docx");
+            using (var doc = WordprocessingDocument.Create(path, WordprocessingDocumentType.Document))
+            {
+                var mark = new ParagraphMarkRunProperties($"""
+                    <w:rPr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+                    <w:{revision} w:id="1" w:author="editor"/><w:b/></w:rPr>
+                    """);
+                doc.AddMainDocumentPart().Document = new Document(new Body(
+                    new Paragraph(new ParagraphProperties(mark))));
+            }
+            DocxPackageNormalizer.Normalize(path, output);
+            using var read = WordprocessingDocument.Open(output, false);
+            var properties = read.MainDocumentPart!.Document.Descendants<ParagraphMarkRunProperties>().Single();
+            Assert.Equal(new[] { revision, "b" }, properties.ChildElements.Select(e => e.LocalName));
+        }
+        finally { dir.Delete(true); }
+    }
+
     [Fact]
     public void RowPaginationPreservesTrackedPropertiesAndOrder()
     {
