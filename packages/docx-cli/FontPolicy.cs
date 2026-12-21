@@ -88,7 +88,7 @@ public static class FontPolicy
 
     public static DocxFontInspectionReport Inspect(string input)
     {
-        using var document = WordprocessingDocument.Open(input, false);
+        using var document = DocxSource.Open(input);
         var body = document.MainDocumentPart?.Document?.Body ?? throw new InvalidOperationException("Document body not found.");
         var runs = new List<DocxFontRunObservation>();
         var bodyParagraphs = body.Descendants<Paragraph>().Where(paragraph => !paragraph.Ancestors<Table>().Any()).ToList();

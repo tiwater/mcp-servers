@@ -331,7 +331,7 @@ public static class NativeSetTableMutation
             var sourcePath = Path.GetFullPath(cell.SourceInput);
             var sourceRef = Observation.ResolveAddresses(sourcePath, [selection.Address], "bookmarkSource").Single();
             var sourceIsTarget = StringComparer.OrdinalIgnoreCase.Equals(sourcePath, Path.GetFullPath(request.Input));
-            using var separateSource = sourceIsTarget ? null : WordprocessingDocument.Open(sourcePath, false);
+            using var separateSource = sourceIsTarget ? null : DocxSource.Open(sourcePath);
             var sourceDocument = separateSource ?? document;
             var sourceCell = Observation.ResolveNativePath(sourceDocument, sourceRef.StoryPart, sourceRef.NativePath) as TableCell;
             var sourceRow = sourceCell?.Ancestors<TableRow>().FirstOrDefault();
@@ -404,7 +404,7 @@ public static class NativeSetTableMutation
                 Path.GetFullPath(request.Input), group.Key);
             using var separateSourceDocument = sourceIsTarget
                 ? null
-                : DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(group.Key, false);
+                : DocxSource.Open(group.Key);
             var sourceDocument = separateSourceDocument ?? targetDocument;
             for (var itemIndex = 0; itemIndex < items.Length; itemIndex++)
             {

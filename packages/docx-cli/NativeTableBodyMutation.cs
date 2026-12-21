@@ -418,12 +418,12 @@ internal static class NativeTableBodyMutation
         };
     }
 
-    private static void SetCantSplit(TableRow row, bool? value)
+    internal static void SetCantSplit(TableRow row, bool? value)
     {
         if (value is null) return;
-        var properties = row.TableRowProperties ?? row.PrependChild(new TableRowProperties());
+        var properties = row.TableRowProperties ??= new TableRowProperties();
         properties.RemoveAllChildren<CantSplit>();
-        if (value.Value) properties.Append(new CantSplit());
+        if (value.Value) properties.AddChild(new CantSplit(), true);
     }
 
     private static string? MergeValue(TableCell cell)
