@@ -613,7 +613,7 @@ public static class Observation
             var path = Path.GetFullPath(input);
             if (!File.Exists(path)) throw new FileNotFoundException("input-docx-not-found", path);
 
-            using var document = WordprocessingDocument.Open(path, false);
+            using var document = DocxSource.Open(path);
             var objects = new List<NativeObject>();
             foreach (var story in Stories(document))
             {

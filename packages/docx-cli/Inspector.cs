@@ -16,7 +16,7 @@ public static class Inspector
     public static InspectionReport Inspect(string input)
     {
         var path = Path.GetFullPath(input);
-        using var doc = WordprocessingDocument.Open(path, false);
+        using var doc = DocxSource.Open(path, out var missingPreviews);
         var mainPart = doc.MainDocumentPart ?? throw new InvalidOperationException("Main document part not found.");
         var body = mainPart.Document?.Body ?? throw new InvalidOperationException("Document body not found.");
 
@@ -78,7 +78,7 @@ public static class Inspector
 
         return new InspectionReport(
             File: path,
-            Package: BuildPackageSummary(path),
+            Package: BuildPackageSummary(path) with { MissingEmbeddedPreviews = missingPreviews },
             Content: new ContentSummary(
                 ParagraphCount: allParagraphs.Count,
                 TableCount: allTables.Count,
@@ -125,7 +125,7 @@ public static class Inspector
     public static IReadOnlyList<object> InspectDocumentFlow(string input)
     {
         var path = Path.GetFullPath(input);
-        using var doc = WordprocessingDocument.Open(path, false);
+        using var doc = DocxSource.Open(path);
         var mainPart = doc.MainDocumentPart ?? throw new InvalidOperationException("Main document part not found.");
         var body = mainPart.Document?.Body ?? throw new InvalidOperationException("Document body not found.");
         static string PartUri(OpenXmlPart part)

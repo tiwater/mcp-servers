@@ -9,7 +9,11 @@ public sealed record StyleCount(string Style, int Count);
 
 public sealed record HeadingInfo(string Style, string Text, string Source);
 
-public sealed record PackageSummary(int PartCount, IReadOnlyList<string> Parts);
+public sealed record PackageSummary(int PartCount, IReadOnlyList<string> Parts)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int MissingEmbeddedPreviews { get; init; }
+}
 
 public sealed record SectionStoryReferenceSummary(string Type, string RelationshipId);
 

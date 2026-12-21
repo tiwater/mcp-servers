@@ -119,7 +119,7 @@ public static class NativeContentCopy
                 "changes.sourceSelections.address");
             if (sourceRefs.Any(item => item.StoryPart != MainStory))
                 throw new InvalidOperationException("source-address-must-be-main-document-object");
-            using var sourceDocument = WordprocessingDocument.Open(group.Key, false);
+            using var sourceDocument = DocxSource.Open(group.Key);
             var sourceStyles = sourceDocument.MainDocumentPart?.StyleDefinitionsPart?.Styles;
             var sourceOffset = 0;
             foreach (var item in items)
@@ -160,7 +160,7 @@ public static class NativeContentCopy
         var targetMain = targetDocument.MainDocumentPart ?? throw new InvalidOperationException("target-main-part-not-found");
         foreach (var group in changes.GroupBy(change => change.SourcePath, StringComparer.OrdinalIgnoreCase))
         {
-            using var sourceDocument = WordprocessingDocument.Open(group.Key, false);
+            using var sourceDocument = DocxSource.Open(group.Key);
             var sourceMain = sourceDocument.MainDocumentPart ?? throw new InvalidOperationException("source-main-part-not-found");
             var roots = group.SelectMany(change => change.Paragraphs).Select(item => item.Paragraph).Cast<OpenXmlElement>().ToArray();
             foreach (var relationshipId in DocxObjectActions.RelationshipIds(roots).Distinct(StringComparer.Ordinal))
@@ -184,7 +184,7 @@ public static class NativeContentCopy
         foreach (var group in changes.Select((change, index) => (change, index))
                      .GroupBy(item => item.change.SourcePath, StringComparer.OrdinalIgnoreCase))
         {
-            using var sourceDocument = WordprocessingDocument.Open(group.Key, false);
+            using var sourceDocument = DocxSource.Open(group.Key);
             var sourceMain = sourceDocument.MainDocumentPart ?? throw new InvalidOperationException("source-main-part-not-found");
             var roots = group.SelectMany(item => item.change.Paragraphs).Select(p => p.Paragraph).Cast<OpenXmlElement>().ToArray();
             if (!DocxObjectActions.TryImportStyles(sourceMain, outputMain, roots, apply: true, out var styleError))
