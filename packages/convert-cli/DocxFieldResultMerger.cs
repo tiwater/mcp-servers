@@ -573,6 +573,17 @@ internal static class DocxFieldResultMerger
             sourceBlocks[sourceRegion.StartBlock].AddBeforeSelf(replacements);
             for (var block = sourceRegion.EndBlock; block >= sourceRegion.StartBlock; block--)
                 sourceBlocks[block].Remove();
+
+            // Adjacent indexes can share a boundary paragraph. Its prefix
+            // survived in the replacement, but the original nodes are detached.
+            if (regionIndex > 0 && sourceRegions[regionIndex - 1].EndBlock >= sourceRegion.StartBlock)
+            {
+                var rebound = FindIndexRegions(source);
+                if (rebound.Count != sourceRegions.Count || !rebound.Select(r => r.Kind).SequenceEqual(sourceRegions.Select(r => r.Kind)))
+                    throw new InvalidOperationException("DOCX index field boundaries changed during replacement.");
+                sourceBlocks = source.Root!.Element(W + "body")!.Elements().ToList();
+                sourceRegions = rebound;
+            }
         }
     }
 
@@ -789,17 +800,16 @@ internal static class DocxFieldResultMerger
                          .SelectMany(block => block.DescendantsAndSelf(W + "p")))
             {
                 var bookmarkNames = ReferencedBookmarkNames([paragraph]);
-                if (bookmarkNames.Count == 0) continue;
+                // Cached entries are optional style examples. Deleted headings or
+                // stale references cannot supply a style. Fresh references must
+                // still resolve to exactly one current heading before import.
                 if (bookmarkNames.Count != 1
                     || !targets.TryGetValue(bookmarkNames.Single(), out var starts)
-                    || starts.Count != 1)
-                    throw new InvalidOperationException("Source template TOC entry does not identify one heading.");
-                var target = starts[0].Ancestors(W + "p").FirstOrDefault()
-                    ?? throw new InvalidOperationException("Source template TOC bookmark has no heading paragraph.");
+                    || starts.Count != 1
+                    || starts[0].Ancestors(W + "p").FirstOrDefault() is not XElement target
+                    || paragraph.Element(W + "pPr") is not XElement properties) continue;
                 var level = OutlineLevel(target, styles);
-                var properties = paragraph.Element(W + "pPr")
-                    ?? throw new InvalidOperationException("Source template TOC entry has no paragraph properties.");
-                if (level <= 0) throw new InvalidOperationException("Source template TOC heading has no outline level.");
+                if (level <= 0) continue;
                 if (result.TryGetValue(level, out var existing))
                 {
                     if (!XNode.DeepEquals(existing, properties))
