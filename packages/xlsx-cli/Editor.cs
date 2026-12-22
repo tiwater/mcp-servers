@@ -129,14 +129,8 @@ internal static class Editor
         {
             ApplyCellBold(workbookPart, cell, operation.Bold.Value);
         }
-        if (operation.ShrinkToFit.HasValue || operation.WrapText.HasValue)
-        {
-            ApplyCellAlignment(workbookPart, cell, alignment =>
-            {
-                if (operation.ShrinkToFit.HasValue) alignment.ShrinkToFit = operation.ShrinkToFit.Value;
-                if (operation.WrapText.HasValue) alignment.WrapText = operation.WrapText.Value;
-            });
-        }
+        if (operation.ShrinkToFit.HasValue || operation.WrapText.HasValue || operation.FontId.HasValue)
+            ApplyCellFormatting(workbookPart, cell, operation);
         worksheetPart.Worksheet.Save();
         return new XlsxEditAppliedOperation(operation.Type, true, $"Updated {operation.Sheet}!{operation.Cell}");
     }
@@ -2496,7 +2490,7 @@ internal static class Editor
         cell.StyleIndex = formatIndex;
     }
 
-    private static void ApplyCellAlignment(WorkbookPart workbookPart, Cell cell, Action<Alignment> mutate)
+    private static void ApplyCellFormatting(WorkbookPart workbookPart, Cell cell, XlsxEditOperation operation)
     {
         var stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
         stylesPart.Stylesheet ??= new Stylesheet
@@ -2517,9 +2511,21 @@ internal static class Editor
         var baseFormat = baseFormatIndex is not null
             ? stylesPart.Stylesheet.CellStyleFormats?.Elements<CellFormat>().ElementAtOrDefault((int)baseFormatIndex.Value)
             : null;
-        targetFormat.Alignment = MaterializeAlignment(baseFormat?.Alignment, sourceFormat.ApplyAlignment?.Value == false ? null : sourceFormat.Alignment);
-        mutate(targetFormat.Alignment);
-        targetFormat.ApplyAlignment = true;
+        if (operation.FontId is uint fontId)
+        {
+            if (fontId >= (stylesPart.Stylesheet.Fonts?.Elements<Font>().Count() ?? 0))
+                throw new InvalidOperationException("fontId must reference an existing workbook font");
+            targetFormat.FontId = fontId;
+            targetFormat.ApplyFont = true;
+        }
+        if (operation.ShrinkToFit.HasValue || operation.WrapText.HasValue)
+        {
+            var alignment = MaterializeAlignment(baseFormat?.Alignment, sourceFormat.ApplyAlignment?.Value == false ? null : sourceFormat.Alignment);
+            if (operation.ShrinkToFit.HasValue) alignment.ShrinkToFit = operation.ShrinkToFit.Value;
+            if (operation.WrapText.HasValue) alignment.WrapText = operation.WrapText.Value;
+            targetFormat.Alignment = alignment;
+            targetFormat.ApplyAlignment = true;
+        }
         var existingFormats = formats.Elements<CellFormat>().ToList();
         var equivalentIndex = existingFormats.FindIndex(format => format.OuterXml == targetFormat.OuterXml);
         uint formatIndex;
@@ -2702,6 +2708,8 @@ internal static class Editor
 
     private static string? ValidateWritableCoordinates(XlsxEditOperation operation)
     {
+        if (operation.FontId.HasValue && (operation.Type != "setCellValue" || operation.Bold.HasValue))
+            return "fontId is only supported on setCellValue without a bold override";
         if (operation.Type is "setCellValue" or "setRichTextCellValue")
             return TryParseWritableCell(operation.Cell, out _, out _) ? null : "cell must be a bounded A1 reference";
         if (operation.Type == "copyCellFormula")
