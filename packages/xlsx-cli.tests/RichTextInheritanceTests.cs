@@ -360,6 +360,40 @@ public sealed class RichTextInheritanceTests
         throw new InvalidOperationException($"Cell {reference} not found.");
     }
 
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    public void AtomicFontSelectionIsBoundToTheInputWorkbook(int fontId, bool supported)
+    {
+        var input = CreateRichTextWorkbook(new Font(new FontName { Val = "Arial" }),
+            [new Run(new Text("Original"))]);
+        var dir = Path.GetDirectoryName(input)!;
+        try
+        {
+            var operationsInput = Path.Combine(dir, "ops.json");
+            var output = Path.Combine(dir, "out.xlsx");
+            var receiptOutput = Path.Combine(dir, "receipt.json");
+            var request = Path.Combine(dir, "request.json");
+            var edit = new { type = "setCellValue", sheet = "Sheet1", cell = "C126",
+                value = "Updated", fontId, wrapText = true };
+            File.WriteAllText(operationsInput, JsonSerializer.Serialize(new { operations = new[] { edit } }));
+            File.WriteAllText(request, JsonSerializer.Serialize(new { input, operationsInput, output, receiptOutput }));
+            Assert.Equal(supported, AtomicOperationRunner.Run([request]) == 0);
+            Assert.Equal(supported, File.Exists(output));
+            if (!supported) return;
+            using var wb = SpreadsheetDocument.Open(output, false);
+            var part = wb.WorkbookPart!;
+            var cell = part.WorksheetParts.Single().Worksheet.Descendants<Cell>().Single();
+            var styles = part.WorkbookStylesPart!.Stylesheet;
+            var format = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)cell.StyleIndex!.Value);
+            Assert.Equal((uint)fontId, format.FontId!.Value);
+            Assert.True(format.Alignment!.WrapText!.Value);
+            Assert.Equal(2, styles.Fonts!.Elements<Font>().Count());
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
     private static string CreateRichTextWorkbook(
         Font cellFont,
         IEnumerable<Run> runs,

@@ -83,6 +83,7 @@ internal sealed record XlsxEditOperation(
     bool? Bold = null,
     bool? ShrinkToFit = null,
     bool? WrapText = null,
+    uint? FontId = null,
     int? StartRow = null,
     int? Count = null,
     int? SourceRow = null,
