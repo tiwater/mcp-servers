@@ -28,6 +28,7 @@ public static class Cli
         NativeContentCopy.Command,
         NativeTextMutation.Command,
         NativeCommentMutation.Command,
+        NativeLayoutMutation.Command,
         NativeParagraphPaginationMutation.Command,
         NativeDrawingCheckboxMutation.Command,
         NativeTableWidthMutation.Command,
@@ -95,6 +96,7 @@ public static class Cli
                 _ when args[0] == NativeContentCopy.Command => Task.FromResult(NativeContentCopy.Run(args[1..])),
                 _ when args[0] == NativeTextMutation.Command => Task.FromResult(NativeTextMutation.Run(args[1..])),
                 _ when args[0] == NativeCommentMutation.Command => Task.FromResult(NativeCommentMutation.Run(args[1..])),
+                _ when args[0] == NativeLayoutMutation.Command => Task.FromResult(NativeLayoutMutation.Run(args[1..])),
                 _ when args[0] == NativeParagraphPaginationMutation.Command
                     => Task.FromResult(NativeParagraphPaginationMutation.Run(args[1..])),
                 _ when args[0] == NativeDrawingCheckboxMutation.Command
@@ -232,7 +234,7 @@ public static class Cli
         {
             "inspect" => "tiwater-docx inspect <input.docx> [--json]",
             _ when ObservationCommand.IsCommand(command) => $"tiwater-docx {command} <request.json>",
-            _ when command is NativeContentCopy.Command or NativeTextMutation.Command or NativeParagraphPaginationMutation.Command
+            _ when command is NativeContentCopy.Command or NativeTextMutation.Command or NativeParagraphPaginationMutation.Command or NativeLayoutMutation.Command
                 or NativeDrawingCheckboxMutation.Command
                 or NativeCommentMutation.Command
                 or NativeTableWidthMutation.Command

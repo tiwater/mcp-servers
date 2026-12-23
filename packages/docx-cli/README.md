@@ -41,6 +41,7 @@ tiwater-docx docx_replace_content_from_source request.json
 tiwater-docx docx_set_text request.json
 tiwater-docx docx_delete_comments request.json
 tiwater-docx docx_set_paragraph_pagination request.json
+tiwater-docx docx_set_layout request.json
 tiwater-docx docx_set_drawing_checkbox_state request.json
 tiwater-docx docx_copy_section_header_footer_references request.json
 tiwater-docx docx_set_table request.json
@@ -122,3 +123,15 @@ caller-selected paragraph changes: `paragraph`, `expectedText`,
 the right inset from the consuming sections’ usable page width. Body content,
 field instructions and run formatting are preserved; table paragraphs are
 rejected. This capability does not select business targets or change margins.
+
+### Native layout
+
+`docx_set_layout` accepts current native addresses from the document reader.
+Each change has one unique `target`. A paragraph supports `alignment`
+(left, center or right), six-digit RGB `color` for existing runs and
+`horizontalInsetChars` in hundredths of a character on both sides.
+A table row supports `autoHeight` to remove explicit height and
+`repeatHeader` to repeat a header. A cell supports `bottomBorder`
+for a black half-point rule. These switches accept true only.
+The tool verifies the saved layout before committing. It does not select
+targets, edit text or infer how many lines will fit in a rendered cell.
