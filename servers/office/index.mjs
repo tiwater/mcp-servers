@@ -639,6 +639,14 @@ const tools = [
     handler: async (args, tool) => fixedEdit(tool, await resolveFileBackedChanges(args), docxCandidates),
   },
   {
+    name: 'docx_set_layout',
+    effectKind: 'document-mutation',
+    description: 'Set paragraph alignment, text color or symmetric insets, row auto height or repeating header, or cell bottom border on selected native DOCX addresses. Other properties and all text remain unchanged.',
+    inputSchema: inputContract('docx_set_layout'),
+    outputSchema: fixedEditOutput('docx_set_layout'),
+    handler: (args, tool) => fixedEdit(tool, args, docxCandidates),
+  },
+  {
     name: 'docx_set_paragraph_pagination',
     effectKind: 'document-mutation',
     description: 'Set native pagination properties on explicitly selected current DOCX paragraphs. Each change sets at least one pagination property. keepWithNext keeps a paragraph with the immediately following paragraph or table but does not guarantee that a table header remains with its first body row. keepLinesTogether keeps one paragraph on one page; pageBreakBefore starts it on a new page; preventWidowOrphanLines controls isolated first or last lines. Omitted properties remain unchanged. The caller chooses paragraphs from current native addresses; the provider does not decide document layout or business meaning.',

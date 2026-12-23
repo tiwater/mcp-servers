@@ -248,6 +248,17 @@
       }
     },
     {
+      "name": "docx_set_layout",
+      "providerContract": {
+        "source": "packages/docx-cli/contracts/mcp-input/docx_set_layout.schema.json",
+        "sha256": "9812363602394bf12b8a5f6163b26910b167abfc2a1bc5213c2e5f9a8032c421"
+      },
+      "inputContract": {
+        "path": "office/contracts/docx_set_layout.schema.json",
+        "sha256": "9812363602394bf12b8a5f6163b26910b167abfc2a1bc5213c2e5f9a8032c421"
+      }
+    },
+    {
       "name": "docx_set_paragraph_pagination",
       "providerContract": {
         "source": "packages/docx-cli/contracts/mcp-input/docx_set_paragraph_pagination.schema.json",
