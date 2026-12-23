@@ -43,9 +43,26 @@ if (inputContractManifest.provider?.id !== packageMetadata.name
     || inputContractManifest.provider?.version !== packageMetadata.version) {
   throw new Error('Office MCP input contract manifest does not match the installed provider package');
 }
+// Zod drops minProperties and supplies an implicit type on bare enum/const
+// nodes. Retain those distinctions when tools/list serializes the contract.
+function layoutContract(schema) {
+  const input = z.fromJSONSchema(schema);
+  const item = schema.properties.changes.items;
+  const fields = input.shape.changes.element.shape;
+  const shape = Object.fromEntries(Object.entries(fields).map(([name, validator]) => {
+    const property = item.properties[name];
+    if (property.type || (!property.enum && !Object.hasOwn(property, 'const'))) return [name, validator];
+    return [name, validator.unwrap().meta({type: undefined}).optional()];
+  }));
+  const change = z.strictObject(shape)
+    .refine(value => Object.keys(value).length >= item.minProperties, 'A layout property is required.')
+    .meta({minProperties: item.minProperties});
+  return input.extend({ changes: z.array(change).min(schema.properties.changes.minItems) }).meta({ $id: schema.$id });
+}
+
 const inputContracts = new Map(await Promise.all(inputContractManifest.tools.map(async entry => {
   const schema = JSON.parse(await readFile(new URL(`./contracts/${entry.name}.schema.json`, import.meta.url), 'utf8'));
-  return [entry.name, { schema, validator: z.fromJSONSchema(schema) }];
+  return [entry.name, { schema, validator: entry.name === 'docx_set_layout' ? layoutContract(schema) : z.fromJSONSchema(schema) }];
 })));
 const invocationCwd = process.cwd();
 
