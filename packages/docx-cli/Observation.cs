@@ -203,10 +203,18 @@ public static class Observation
                     cell.Cell.Elements<Paragraph>().Select(paragraph => new DocxTableReadParagraph(
                     Address(selected.StoryPart, NativePathFor(paragraph)),
                     NativeMutationSupport.PlainText(paragraph),
-                    paragraph.Descendants<Text>().Select(value => new DocxTableReadText(
-                        Address(selected.StoryPart, NativePathFor(value)),
-                        value.Text,
-                        VerticalTextAlignmentValue(value))).ToArray()
+                    paragraph.Descendants<Text>().Select(value =>
+                    {
+                        var properties = value.Ancestors<Run>().FirstOrDefault()?.RunProperties;
+                        var color = properties?.Color;
+                        var underline = properties?.Underline;
+                        return new DocxTableReadText(
+                            Address(selected.StoryPart, NativePathFor(value)),
+                            value.Text,
+                            VerticalTextAlignmentValue(value),
+                            color?.ThemeColor is null ? color?.Val?.Value : $"theme:{color.ThemeColor.InnerText}",
+                            underline is null ? null : underline.Val?.InnerText ?? "unspecified");
+                    }).ToArray()
                     )).ToArray());
             }).ToArray()
         )).ToArray();
@@ -794,7 +802,9 @@ public sealed record DocxTableIndexResult(
 public sealed record DocxTableReadText(
     [property: JsonPropertyName("address")] DocxObjectAddress Address,
     [property: JsonPropertyName("text")] string Text,
-    [property: JsonPropertyName("verticalTextAlignment")] string? VerticalTextAlignment);
+    [property: JsonPropertyName("verticalTextAlignment")] string? VerticalTextAlignment,
+    [property: JsonPropertyName("color")] string? Color,
+    [property: JsonPropertyName("underline")] string? Underline);
 
 public sealed record DocxTableReadParagraph(
     [property: JsonPropertyName("address")] DocxObjectAddress Address,
