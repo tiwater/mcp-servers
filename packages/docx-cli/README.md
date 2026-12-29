@@ -26,6 +26,11 @@ Inspection reports current package, story, paragraph, run, table, row, cell,
 field, drawing, font, flow, and formatting facts. Complete JSON can be written
 to an artifact path by the Office MCP.
 
+Table reads expose the direct run properties `color` and `underline` on each
+paragraph text node. Missing properties are null. Theme colors carry a
+`theme:` prefix. An underline element without a value reports `unspecified`.
+These observations do not resolve inherited document styles.
+
 Reading a technically recognized image-based checkbox drawing reports its
 current `checked` state. Unsupported drawings omit that property.
 
